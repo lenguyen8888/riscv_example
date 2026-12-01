@@ -5,12 +5,20 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 if(NOT DEFINED SYSTEMC_ROOT)
-  set(SYSTEMC_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../systemc-3.0.3" CACHE PATH
-    "Root of the sibling SystemC 3.0.3 installation")
+  set(SYSTEMC_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../systemc-3.0.3")
 endif()
+set(SYSTEMC_ROOT "${SYSTEMC_ROOT}" CACHE PATH "Root of the SystemC installation")
 
 find_package(SystemCLanguage CONFIG REQUIRED
-  HINTS "${SYSTEMC_ROOT}" "$ENV{SYSTEMC_ROOT}"
+  HINTS
+    "${SYSTEMC_ROOT}"
+    "${SYSTEMC_ROOT}/build"
+    "${SYSTEMC_ROOT}/install"
+    "${SYSTEMC_ROOT}/install/lib/cmake/SystemCLanguage"
+    "${SYSTEMC_ROOT}/cmake"
+    "$ENV{SYSTEMC_ROOT}"
+    "$ENV{SYSTEMC_ROOT}/build"
+    "$ENV{SYSTEMC_ROOT}/install/lib/cmake/SystemCLanguage"
 )
 
 add_executable(riscv_tlm

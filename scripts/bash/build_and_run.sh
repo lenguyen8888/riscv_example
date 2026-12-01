@@ -59,6 +59,16 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 BUILD_DIR="$REPO_ROOT/build"
 
+SYSTEMC_ROOT="$(cd "$REPO_ROOT/.." && pwd)/systemc-3.0.3"
+if [[ ! -d "$SYSTEMC_ROOT" ]]; then
+    echo "SystemC is missing. Download and unpack it beside riscv_example at $SYSTEMC_ROOT." >&2
+    exit 1
+fi
+if ! find "$SYSTEMC_ROOT" -name SystemCLanguageConfig.cmake -print -quit | grep -q .; then
+    echo "SystemC was found at $SYSTEMC_ROOT, but no SystemCLanguageConfig.cmake was found. Build or install SystemC first." >&2
+    exit 1
+fi
+
 run_checked() {
     local name="$1"
     shift
@@ -67,7 +77,7 @@ run_checked() {
     "$@"
 }
 
-run_checked "Configure" cmake -S "$REPO_ROOT" -B "$BUILD_DIR"
+run_checked "Configure" cmake -S "$REPO_ROOT" -B "$BUILD_DIR" "-DSYSTEMC_ROOT=$SYSTEMC_ROOT"
 run_checked "Build" cmake --build "$BUILD_DIR" --config "$CONFIGURATION"
 run_checked "CTest suite" ctest --test-dir "$BUILD_DIR" -C "$CONFIGURATION" --output-on-failure
 

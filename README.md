@@ -118,6 +118,10 @@ ctest --test-dir build -C Release --output-on-failure
 The default `SYSTEMC_ROOT` is `..\systemc-3.0.3`, relative to `riscv_example`.
 To use another installation, pass `-DSYSTEMC_ROOT=C:\path\to\systemc`.
 
+The runner scripts validate this sibling directory before configuring and pass
+`SYSTEMC_ROOT` automatically. CMake discovery supports the SystemC source/build
+tree and installed `lib/cmake/SystemCLanguage` package layout.
+
 If SystemC is not discoverable, use:
 
 ```powershell

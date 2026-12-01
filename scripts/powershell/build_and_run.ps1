@@ -23,6 +23,15 @@ if (Test-Path $SetupScript) {
     . $SetupScript
 }
 
+$SystemCRoot = Join-Path $RepoRoot "..\systemc-3.0.3"
+$SystemCRoot = [IO.Path]::GetFullPath($SystemCRoot)
+if (-not (Test-Path $SystemCRoot)) {
+    throw "SystemC is missing. Download and unpack it beside riscv_example at '$SystemCRoot'."
+}
+if (-not (Get-ChildItem $SystemCRoot -Filter "SystemCLanguageConfig.cmake" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1)) {
+    throw "SystemC was found at '$SystemCRoot', but no SystemCLanguageConfig.cmake was found. Build or install SystemC first."
+}
+
 function Invoke-Checked {
     param([string]$Name, [scriptblock]$Command)
 
@@ -34,7 +43,7 @@ function Invoke-Checked {
 }
 
 Invoke-Checked "Configure" {
-    cmake -S $RepoRoot -B $BuildDir
+    cmake -S $RepoRoot -B $BuildDir -DSYSTEMC_ROOT="$SystemCRoot"
 }
 
 Invoke-Checked "Build" {
