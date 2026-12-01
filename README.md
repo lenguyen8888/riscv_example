@@ -14,10 +14,21 @@ The model is single-core and uses a 1 MiB instruction/data memory. `ECALL` and `
 
 ## Build
 
-SystemC 2.3.3+ must be installed with a CMake package configuration or supplied through `CMAKE_PREFIX_PATH`:
+SystemC 2.3.3+ must be downloaded and unpacked on the same directory level as the
+`riscv_example` directory. For example:
+
+```text
+source/
+|-- systemc-2.3.4/
+`-- riscv_example/
+```
+
+Download the SystemC source tarball from Accellera, extract it beside
+`riscv_example`, and configure CMake with `SYSTEMC_ROOT` pointing to the extracted
+directory:
 
 ```powershell
-cmake -S . -B build -DSYSTEMC_ROOT=C:\path\to\systemc
+cmake -S . -B build -DSYSTEMC_ROOT=..\systemc-2.3.4
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
@@ -25,7 +36,7 @@ ctest --test-dir build -C Release --output-on-failure
 If SystemC is not discoverable, use:
 
 ```powershell
-cmake -S . -B build -DCMAKE_PREFIX_PATH=C:\path\to\systemc
+cmake -S . -B build -DCMAKE_PREFIX_PATH=..\systemc-2.3.4
 ```
 
 ## Assemble and run
