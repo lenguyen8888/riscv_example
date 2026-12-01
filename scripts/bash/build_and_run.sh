@@ -59,7 +59,7 @@ run_checked() {
     local name="$1"
     shift
     echo
-    echo "== $name ==" 
+    echo "== $name == "
     "$@"
 }
 
