@@ -10,69 +10,87 @@
 using namespace riscv;
 
 namespace {
-const char* trace_mnemonic(std::uint32_t insn) {
+std::string reg_name(unsigned r) {
+    return "x" + std::to_string(r);
+}
+
+std::int32_t b_imm(std::uint32_t insn) {
+    const auto imm = ((insn >> 31) & 1u) << 12 | ((insn >> 7) & 1u) << 11 |
+                     ((insn >> 25) & 0x3fu) << 5 | ((insn >> 8) & 0xfu) << 1;
+    return sign_extend(imm, 13);
+}
+
+std::int32_t s_imm(std::uint32_t insn) {
+    return sign_extend(((insn >> 25) << 5) | ((insn >> 7) & 0x1fu), 12);
+}
+
+std::int32_t j_imm(std::uint32_t insn) {
+    const auto imm = ((insn >> 31) & 1u) << 20 | ((insn >> 12) & 0xffu) << 12 |
+                     ((insn >> 20) & 1u) << 11 | ((insn >> 21) & 0x3ffu) << 1;
+    return sign_extend(imm, 21);
+}
+
+std::string trace_assembly(std::uint32_t insn) {
     const auto op = insn & 0x7Fu;
+    const auto rd = riscv::reg(insn, 7), rs1 = riscv::reg(insn, 15), rs2 = riscv::reg(insn, 20);
     const auto f3 = (insn >> 12) & 7u;
     const auto f7 = insn >> 25;
+    std::ostringstream s;
     switch (op) {
-    case 0x37: return "LUI";
-    case 0x17: return "AUIPC";
-    case 0x6f: return "JAL";
-    case 0x67: return f3 == 0 ? "JALR" : "ILLEGAL";
-    case 0x63:
-        switch (f3) {
-        case 0: return "BEQ";
-        case 1: return "BNE";
-        case 4: return "BLT";
-        case 5: return "BGE";
-        case 6: return "BLTU";
-        case 7: return "BGEU";
-        default: return "ILLEGAL";
-        }
-    case 0x03:
-        switch (f3) {
-        case 0: return "LB";
-        case 1: return "LH";
-        case 2: return "LW";
-        case 4: return "LBU";
-        case 5: return "LHU";
-        default: return "ILLEGAL";
-        }
-    case 0x23:
-        switch (f3) {
-        case 0: return "SB";
-        case 1: return "SH";
-        case 2: return "SW";
-        default: return "ILLEGAL";
-        }
-    case 0x13:
-        switch (f3) {
-        case 0: return "ADDI";
-        case 1: return f7 == 0 ? "SLLI" : "ILLEGAL";
-        case 2: return "SLTI";
-        case 3: return "SLTIU";
-        case 4: return "XORI";
-        case 5: return f7 == 0 ? "SRLI" : f7 == 0x20 ? "SRAI" : "ILLEGAL";
-        case 6: return "ORI";
-        case 7: return "ANDI";
-        default: return "ILLEGAL";
-        }
-    case 0x33:
-        switch (f3) {
-        case 0: return f7 == 0 ? "ADD" : f7 == 0x20 ? "SUB" : "ILLEGAL";
-        case 1: return f7 == 0 ? "SLL" : "ILLEGAL";
-        case 2: return f7 == 0 ? "SLT" : "ILLEGAL";
-        case 3: return f7 == 0 ? "SLTU" : "ILLEGAL";
-        case 4: return f7 == 0 ? "XOR" : "ILLEGAL";
-        case 5: return f7 == 0 ? "SRL" : f7 == 0x20 ? "SRA" : "ILLEGAL";
-        case 6: return f7 == 0 ? "OR" : "ILLEGAL";
-        case 7: return f7 == 0 ? "AND" : "ILLEGAL";
-        default: return "ILLEGAL";
-        }
-    case 0x0f: return f3 == 0 ? "FENCE" : f3 == 1 ? "FENCE.I" : "ILLEGAL";
-    case 0x73: return insn == 0x00000073u ? "ECALL" : insn == 0x00100073u ? "EBREAK" : "SYSTEM";
-    default: return "UNKNOWN";
+    case 0x37: s << "lui " << reg_name(rd) << ", 0x" << std::hex << (insn & 0xfffff000u); break;
+    case 0x17: s << "auipc " << reg_name(rd) << ", 0x" << std::hex << (insn & 0xfffff000u); break;
+    case 0x6f: s << "jal " << reg_name(rd) << ", " << std::dec << j_imm(insn); break;
+    case 0x67: s << (f3 == 0 ? "jalr " : "illegal ") << reg_name(rd) << ", "
+                 << std::dec << sign_extend(insn >> 20, 12) << "(" << reg_name(rs1) << ")"; break;
+    case 0x63: {
+        const char* n = f3 == 0 ? "beq" : f3 == 1 ? "bne" : f3 == 4 ? "blt" :
+                        f3 == 5 ? "bge" : f3 == 6 ? "bltu" : f3 == 7 ? "bgeu" : "illegal";
+        s << n << " " << reg_name(rs1) << ", " << reg_name(rs2) << ", " << std::dec << b_imm(insn);
+        break;
     }
+    case 0x03: {
+        const char* n = f3 == 0 ? "lb" : f3 == 1 ? "lh" : f3 == 2 ? "lw" :
+                        f3 == 4 ? "lbu" : f3 == 5 ? "lhu" : "illegal";
+        s << n << " " << reg_name(rd) << ", " << std::dec << sign_extend(insn >> 20, 12)
+          << "(" << reg_name(rs1) << ")";
+        break;
+    }
+    case 0x23: {
+        const char* n = f3 == 0 ? "sb" : f3 == 1 ? "sh" : f3 == 2 ? "sw" : "illegal";
+        s << n << " " << reg_name(rs2) << ", " << std::dec << s_imm(insn)
+          << "(" << reg_name(rs1) << ")";
+        break;
+    }
+    case 0x13:
+        if (f3 == 1 || f3 == 5) {
+            const char* n = f3 == 1 ? (f7 == 0 ? "slli" : "illegal") :
+                            (f7 == 0 ? "srli" : f7 == 0x20 ? "srai" : "illegal");
+            s << n << " " << reg_name(rd) << ", " << reg_name(rs1) << ", " << std::dec << (rs2 & 31);
+        } else {
+            const char* n = f3 == 0 ? "addi" : f3 == 2 ? "slti" : f3 == 3 ? "sltiu" :
+                            f3 == 4 ? "xori" : f3 == 6 ? "ori" : f3 == 7 ? "andi" : "illegal";
+            s << n << " " << reg_name(rd) << ", " << reg_name(rs1) << ", "
+              << std::dec << sign_extend(insn >> 20, 12);
+        }
+        break;
+    case 0x33: {
+        const char* n = "illegal";
+        if (f3 == 0) n = f7 == 0 ? "add" : f7 == 0x20 ? "sub" : "illegal";
+        else if (f3 == 1) n = f7 == 0 ? "sll" : "illegal";
+        else if (f3 == 2) n = f7 == 0 ? "slt" : "illegal";
+        else if (f3 == 3) n = f7 == 0 ? "sltu" : "illegal";
+        else if (f3 == 4) n = f7 == 0 ? "xor" : "illegal";
+        else if (f3 == 5) n = f7 == 0 ? "srl" : f7 == 0x20 ? "sra" : "illegal";
+        else if (f3 == 6) n = f7 == 0 ? "or" : "illegal";
+        else if (f3 == 7) n = f7 == 0 ? "and" : "illegal";
+        s << n << " " << reg_name(rd) << ", " << reg_name(rs1) << ", " << reg_name(rs2);
+        break;
+    }
+    case 0x0f: s << (f3 == 0 ? "fence" : f3 == 1 ? "fence.i" : "illegal"); break;
+    case 0x73: s << (insn == 0x00000073u ? "ecall" : insn == 0x00100073u ? "ebreak" : "system"); break;
+    default: s << "unknown";
+    }
+    return s.str();
 }
 } // namespace
 
@@ -401,7 +419,7 @@ void RiscvCpuRtl::run() {
                 if (trace_level_ >= 1) {
                     std::cout << "TRACE PC 0x" << std::hex << std::setw(8) << std::setfill('0')
                               << pc_ << " insn=0x" << std::setw(8) << if_new.insn
-                              << " op=" << trace_mnemonic(if_new.insn) << std::dec << '\n';
+                              << " asm=\"" << trace_assembly(if_new.insn) << "\"" << std::dec << '\n';
                 }
                 pc_ += 4;
             }
@@ -419,25 +437,25 @@ void RiscvCpuRtl::run() {
             std::cout << "  IF " << (if_new.valid ? "V" : "-")
                       << " pc=0x" << std::hex << std::setw(8) << std::setfill('0') << if_new.pc
                       << " insn=0x" << std::setw(8) << if_new.insn
-                      << " op=" << trace_mnemonic(if_new.insn) << '\n';
+                      << " asm=\"" << trace_assembly(if_new.insn) << "\"\n";
             std::cout << "    ID " << (id_out.valid ? "V" : "-")
                       << " pc=0x" << std::setw(8) << id_out.pc
                       << " insn=0x" << std::setw(8) << id_out.insn
-                      << " op=" << trace_mnemonic(id_out.insn) << '\n';
+                      << " asm=\"" << trace_assembly(id_out.insn) << "\"\n";
             std::cout << "      EX " << (ex_out.valid ? "V" : "-")
                       << " pc=0x" << std::setw(8) << ex_out.pc
                       << " insn=0x" << std::setw(8) << ex_out.insn
-                      << " op=" << (ex_out.mnemonic.empty() ? trace_mnemonic(ex_out.insn) : ex_out.mnemonic)
+                      << " asm=\"" << trace_assembly(ex_out.insn) << "\""
                       << " rd=" << std::dec << ex_out.rd
                       << " value=0x" << std::hex << std::setw(8) << ex_out.rd_value << '\n';
             std::cout << "        MEM " << (mem_out.valid ? "V" : "-")
                       << " pc=0x" << std::setw(8) << mem_out.pc
                       << " insn=0x" << std::setw(8) << mem_out.insn
-                      << " op=" << (mem_out.mnemonic.empty() ? trace_mnemonic(mem_out.insn) : mem_out.mnemonic) << '\n';
+                      << " asm=\"" << trace_assembly(mem_out.insn) << "\"\n";
             std::cout << "          WB " << (wb_out.valid ? "V" : "-")
                       << " pc=0x" << std::setw(8) << wb_out.pc
                       << " insn=0x" << std::setw(8) << wb_out.insn
-                      << " op=" << trace_mnemonic(wb_out.insn)
+                      << " asm=\"" << trace_assembly(wb_out.insn) << "\""
                       << " rd=" << std::dec << wb_out.rd
                       << " value=0x" << std::hex << std::setw(8) << wb_out.rd_value << '\n';
             if (load_hazard) std::cout << "  STALL load-use\n";

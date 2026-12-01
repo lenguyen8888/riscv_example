@@ -166,14 +166,14 @@ class RiscvTests(unittest.TestCase):
                                            text=True, capture_output=True)
                     self.assertEqual(trace.returncode, 0, trace.stdout + trace.stderr)
                     self.assertIn("TRACE PC 0x00000000", trace.stdout)
-                    self.assertIn("op=ADDI", trace.stdout)
+                    self.assertIn("asm=\"addi", trace.stdout)
                     self.assertIn("TRACE WB ", trace.stdout)
                 pipeline = subprocess.run([executable, str(image), "--flavor", "rtl",
                                            "--trace", "3", "--expect-x10", str(expected)],
                                           text=True, capture_output=True)
                 self.assertEqual(pipeline.returncode, 0, pipeline.stdout + pipeline.stderr)
                 self.assertIn("TRACE3 CYCLE", pipeline.stdout)
-                self.assertIn("op=ADDI", pipeline.stdout)
+                self.assertIn("asm=\"addi", pipeline.stdout)
                 for stage in ("  IF ", "    ID ", "      EX ", "        MEM ", "          WB "):
                     self.assertIn(stage, pipeline.stdout)
                 tlm_trace3 = subprocess.run([executable, str(image), "--flavor", "tlm",
