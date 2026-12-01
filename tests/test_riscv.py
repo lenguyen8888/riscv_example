@@ -155,6 +155,30 @@ class RiscvTests(unittest.TestCase):
             source_path = ROOT / "tests" / source
             if source_path.suffix == ".hex":
                 image = source_path
+                for flavor in ("tlm", "rtl"):
+                    run = subprocess.run([executable, str(image), "--flavor", flavor,
+                                          "--expect-x10", str(expected), "--coverage"],
+                                         text=True, capture_output=True)
+                    self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                for flavor in ("tlm", "rtl"):
+                    trace = subprocess.run([executable, str(image), "--flavor", flavor,
+                                            "--trace", "2", "--expect-x10", str(expected)],
+                                           text=True, capture_output=True)
+                    self.assertEqual(trace.returncode, 0, trace.stdout + trace.stderr)
+                    self.assertIn("TRACE PC 0x00000000", trace.stdout)
+                    self.assertIn("TRACE WB ", trace.stdout)
+                pipeline = subprocess.run([executable, str(image), "--flavor", "rtl",
+                                           "--trace", "3", "--expect-x10", str(expected)],
+                                          text=True, capture_output=True)
+                self.assertEqual(pipeline.returncode, 0, pipeline.stdout + pipeline.stderr)
+                self.assertIn("TRACE3 CYCLE", pipeline.stdout)
+                for stage in (" IF ", " ID ", " EX ", " MEM ", " WB "):
+                    self.assertIn(stage, pipeline.stdout)
+                tlm_trace3 = subprocess.run([executable, str(image), "--flavor", "tlm",
+                                              "--trace", "3"], text=True, capture_output=True)
+                self.assertEqual(tlm_trace3.returncode, 2)
+                self.assertIn("--trace level 3 requires --flavor rtl", tlm_trace3.stderr)
+                continue
             else:
                 words = assemble(source_path.read_text())
                 with tempfile.TemporaryDirectory() as directory:
@@ -165,20 +189,7 @@ class RiscvTests(unittest.TestCase):
                                               "--expect-x10", str(expected), "--coverage"],
                                              text=True, capture_output=True)
                         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-                    if source == "fibonacci.hex":
-                        for flavor in ("tlm", "rtl"):
-                            trace = subprocess.run([executable, str(image), "--flavor", flavor,
-                                                    "--trace", "2", "--expect-x10", str(expected)],
-                                                   text=True, capture_output=True)
-                            self.assertEqual(trace.returncode, 0, trace.stdout + trace.stderr)
-                            self.assertIn("TRACE PC 0x00000000", trace.stdout)
-                            self.assertIn("TRACE WB ", trace.stdout)
                 continue
-            for flavor in ("tlm", "rtl"):
-                run = subprocess.run([executable, str(image), "--flavor", flavor,
-                                      "--expect-x10", str(expected), "--coverage"],
-                                     text=True, capture_output=True)
-                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
 
 def main() -> None:

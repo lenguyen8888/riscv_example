@@ -79,6 +79,7 @@ private:
     };
     struct MemWb {
         bool valid = false, write = false;
+        std::uint32_t pc = 0, insn = 0;
         std::uint32_t rd_value = 0;
         unsigned rd = 0;
     };
@@ -95,6 +96,7 @@ private:
     std::array<unsigned char, 1024> bht_{};
     std::uint32_t pc_;
     std::uint64_t instruction_count_ = 0;
+    std::uint64_t trace_cycle_ = 0;
     std::uint64_t max_instructions_ = 1000000;
     bool halted_ = false;
     bool failed_ = false;

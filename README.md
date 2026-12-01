@@ -35,16 +35,19 @@ separate external simulators.
 
 ## Execution tracing
 
-Use `--trace 0|1|2` to control simulator output:
+Use `--trace 0|1|2|3` to control simulator output:
 
 ```powershell
 .\build\riscv_tlm.exe sum.hex --flavor rtl --trace 1
 .\build\riscv_tlm.exe sum.hex --flavor rtl --trace 2
+.\build\riscv_tlm.exe sum.hex --flavor rtl --trace 3
 ```
 
 - Level `0` disables tracing (default).
 - Level `1` prints each traced PC and fetched instruction.
 - Level `2` additionally prints register updates in the write-back stage as `xNN=0x...`.
+- Level `3` adds a five-stage RTL pipeline view for every cycle: `IF`, `ID`, `EX`,
+  `MEM`, and `WB`, plus `STALL load-use` and `FLUSH redirect=0x...` events.
 
 ## Build
 

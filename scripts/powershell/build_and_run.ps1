@@ -3,7 +3,7 @@ param(
     [ValidateSet("tlm", "rtl")]
     [string]$Flavor = "tlm",
 
-    [ValidateRange(0, 2)]
+    [ValidateRange(0, 3)]
     [int]$Trace = 0,
 
     [ValidateSet("Release", "Debug")]
@@ -14,6 +14,10 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $BuildDir = Join-Path $RepoRoot "build"
 $SetupScript = Join-Path $RepoRoot "tools\setup_windows.ps1"
+
+if ($Flavor -eq "tlm" -and $Trace -gt 2) {
+    throw "--trace level 3 requires -Flavor rtl"
+}
 
 if (Test-Path $SetupScript) {
     . $SetupScript

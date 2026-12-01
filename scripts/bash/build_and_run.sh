@@ -8,7 +8,7 @@ CONFIGURATION="Release"
 
 usage() {
     cat <<'EOF'
-Usage: build_and_run.sh [--flavor tlm|rtl] [--trace 0|1|2] [--configuration Release|Debug]
+Usage: build_and_run.sh [--flavor tlm|rtl] [--trace 0|1|2|3] [--configuration Release|Debug]
 EOF
 }
 
@@ -42,12 +42,16 @@ if [[ "$FLAVOR" != "tlm" && "$FLAVOR" != "rtl" ]]; then
     echo "--flavor must be tlm or rtl" >&2
     exit 2
 fi
-if [[ "$TRACE" != "0" && "$TRACE" != "1" && "$TRACE" != "2" ]]; then
-    echo "--trace must be 0, 1, or 2" >&2
+if [[ "$TRACE" != "0" && "$TRACE" != "1" && "$TRACE" != "2" && "$TRACE" != "3" ]]; then
+echo "--trace must be 0, 1, 2, or 3" >&2
     exit 2
 fi
 if [[ "$CONFIGURATION" != "Release" && "$CONFIGURATION" != "Debug" ]]; then
     echo "--configuration must be Release or Debug" >&2
+    exit 2
+fi
+if [[ "$FLAVOR" == "tlm" && "$TRACE" -gt 2 ]]; then
+    echo "--trace level 3 requires --flavor rtl" >&2
     exit 2
 fi
 
