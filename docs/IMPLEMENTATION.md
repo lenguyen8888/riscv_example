@@ -20,7 +20,17 @@ This is intentionally a base RV32I model. Extensions such as M, A, C, F/D, privi
 
 ### Processor model
 
-`RiscvCpu` is a SystemC module with one TLM initiator socket and a positive-edge clock input. A SystemC thread waits for clock edges, fetches a 32-bit instruction, decodes and executes it, and calls `sc_stop()` after a stop request or model failure.
+Two SystemC processor flavors are available at runtime through `--flavor`:
+
+- `tlm` preserves the original direct fetch/decode/execute thread.
+- `rtl` is a five-stage RTL pipeline with IF, ID, EX, MEM, and WB SystemC stage operations.
+
+`RiscvCpuRtl` maintains separate IF/ID, ID/EX, EX/MEM, and MEM/WB pipeline registers.
+The ID stage detects load-use hazards and inserts bubbles. EX stage operands are
+forwarded from EX/MEM and MEM/WB to remove normal register dependencies. Branch
+targets and taken/not-taken outcomes are resolved in EX, while ID updates PC
+predictions using a 1024-entry 2-bit saturating branch-history table. Mispredictions
+flush younger pipeline registers and redirect the PC.
 
 State consists of:
 

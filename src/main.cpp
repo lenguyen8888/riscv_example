@@ -3,6 +3,7 @@
 
 #include <cstdlib>
 #include <iostream>
+#include <set>
 #include <string>
 
 namespace {
@@ -18,31 +19,57 @@ bool has_argument(int argc, char** argv, const std::string& name) {
 
 int sc_main(int argc, char** argv) {
     if (argc < 2 || has_argument(argc, argv, "--help")) {
-        std::cerr << "usage: riscv_tlm <program.hex> [--max-cycles N] [--expect-x10 VALUE] [--coverage]\n";
+        std::cerr << "usage: riscv_tlm <program.hex> [--flavor tlm|rtl] [--max-cycles N] [--expect-x10 VALUE] [--coverage]\n";
         return 2;
     }
     sc_core::sc_clock clock("clock", 10, sc_core::SC_NS);
-    RiscvCpu cpu("cpu");
     TlmMemory memory("memory");
-    cpu.clk(clock);
-    cpu.bus.bind(memory.target);
     const auto max_cycles = std::stoull(argument(argc, argv, "--max-cycles", "1000000"));
-    cpu.set_max_instructions(max_cycles);
     try { memory.load_hex(argv[1]); }
     catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 2; }
 
-    sc_core::sc_start();
-    std::cout << "halt: " << cpu.stop_reason() << " instructions=" << cpu.instructions()
-              << " pc=" << cpu.pc() << " x10=" << cpu.reg(10) << '\n';
+    const auto flavor = argument(argc, argv, "--flavor", "tlm");
+    bool failed = false;
+    std::string stop_reason;
+    std::uint32_t final_pc = 0;
+    std::uint64_t instructions = 0;
+    std::uint32_t x10 = 0;
+    std::set<std::string> coverage;
+
+    if (flavor == "rtl") {
+        RiscvCpuRtl cpu("cpu");
+        cpu.clk(clock);
+        cpu.bus.bind(memory.target);
+        cpu.set_max_instructions(max_cycles);
+        sc_core::sc_start();
+        failed = cpu.failed(); stop_reason = cpu.stop_reason(); final_pc = cpu.pc();
+        instructions = cpu.instructions(); x10 = cpu.reg(10); coverage = cpu.coverage();
+        std::cout << "flavor=rtl halt: " << stop_reason << " instructions=" << instructions
+                  << " pc=" << final_pc << " x10=" << x10 << '\n';
+    } else if (flavor == "tlm") {
+        RiscvCpu cpu("cpu");
+        cpu.clk(clock);
+        cpu.bus.bind(memory.target);
+        cpu.set_max_instructions(max_cycles);
+        sc_core::sc_start();
+        failed = cpu.failed(); stop_reason = cpu.stop_reason(); final_pc = cpu.pc();
+        instructions = cpu.instructions(); x10 = cpu.reg(10); coverage = cpu.coverage();
+        std::cout << "flavor=tlm halt: " << stop_reason << " instructions=" << instructions
+                  << " pc=" << final_pc << " x10=" << x10 << '\n';
+    } else {
+        std::cerr << "unknown --flavor: " << flavor << " (expected tlm or rtl)\n";
+        return 2;
+    }
+
     if (has_argument(argc, argv, "--coverage")) {
         std::cout << "coverage:";
-        for (const auto& mnemonic : cpu.coverage()) std::cout << ' ' << mnemonic;
+        for (const auto& mnemonic : coverage) std::cout << ' ' << mnemonic;
         std::cout << '\n';
     }
-    if (cpu.failed()) { std::cerr << cpu.stop_reason() << '\n'; return 1; }
+    if (failed) { std::cerr << stop_reason << '\n'; return 1; }
     const auto expected = argument(argc, argv, "--expect-x10");
-    if (!expected.empty() && cpu.reg(10) != static_cast<std::uint32_t>(std::stoull(expected, nullptr, 0))) {
-        std::cerr << "x10 mismatch: expected " << expected << ", got " << cpu.reg(10) << '\n';
+    if (!expected.empty() && x10 != static_cast<std::uint32_t>(std::stoull(expected, nullptr, 0))) {
+        std::cerr << "x10 mismatch: expected " << expected << ", got " << x10 << '\n';
         return 1;
     }
     return 0;

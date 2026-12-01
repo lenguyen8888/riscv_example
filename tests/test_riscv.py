@@ -151,13 +151,26 @@ class RiscvTests(unittest.TestCase):
         if SYSTEMC_EXECUTABLE is None:
             self.skipTest("SystemC executable not supplied")
         executable = str(SYSTEMC_EXECUTABLE)
-        for source, expected in (("sum_1_to_100.s", 5050), ("all_opcodes.s", 1)):
-            words = assemble((ROOT / "tests" / source).read_text())
-            with tempfile.TemporaryDirectory() as directory:
-                image = Path(directory) / "program.hex"
-                image.write_text("".join(f"{word:08x}\n" for word in words))
-                run = subprocess.run([executable, str(image), "--expect-x10", str(expected), "--coverage"], text=True, capture_output=True)
-            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        for source, expected in (("sum_1_to_100.s", 5050), ("all_opcodes.s", 1), ("fibonacci.hex", 55)):
+            source_path = ROOT / "tests" / source
+            if source_path.suffix == ".hex":
+                image = source_path
+            else:
+                words = assemble(source_path.read_text())
+                with tempfile.TemporaryDirectory() as directory:
+                    image = Path(directory) / "program.hex"
+                    image.write_text("".join(f"{word:08x}\n" for word in words))
+                    for flavor in ("tlm", "rtl"):
+                        run = subprocess.run([executable, str(image), "--flavor", flavor,
+                                              "--expect-x10", str(expected), "--coverage"],
+                                             text=True, capture_output=True)
+                        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                continue
+            for flavor in ("tlm", "rtl"):
+                run = subprocess.run([executable, str(image), "--flavor", flavor,
+                                      "--expect-x10", str(expected), "--coverage"],
+                                     text=True, capture_output=True)
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
 
 def main() -> None:
