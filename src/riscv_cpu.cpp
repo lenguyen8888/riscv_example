@@ -8,6 +8,73 @@
 
 using namespace riscv;
 
+namespace {
+const char* trace_mnemonic(std::uint32_t insn) {
+    const auto op = insn & 0x7Fu;
+    const auto f3 = (insn >> 12) & 7u;
+    const auto f7 = insn >> 25;
+    switch (op) {
+    case 0x37: return "LUI";
+    case 0x17: return "AUIPC";
+    case 0x6f: return "JAL";
+    case 0x67: return f3 == 0 ? "JALR" : "ILLEGAL";
+    case 0x63:
+        switch (f3) {
+        case 0: return "BEQ";
+        case 1: return "BNE";
+        case 4: return "BLT";
+        case 5: return "BGE";
+        case 6: return "BLTU";
+        case 7: return "BGEU";
+        default: return "ILLEGAL";
+        }
+    case 0x03:
+        switch (f3) {
+        case 0: return "LB";
+        case 1: return "LH";
+        case 2: return "LW";
+        case 4: return "LBU";
+        case 5: return "LHU";
+        default: return "ILLEGAL";
+        }
+    case 0x23:
+        switch (f3) {
+        case 0: return "SB";
+        case 1: return "SH";
+        case 2: return "SW";
+        default: return "ILLEGAL";
+        }
+    case 0x13:
+        switch (f3) {
+        case 0: return "ADDI";
+        case 1: return f7 == 0 ? "SLLI" : "ILLEGAL";
+        case 2: return "SLTI";
+        case 3: return "SLTIU";
+        case 4: return "XORI";
+        case 5: return f7 == 0 ? "SRLI" : f7 == 0x20 ? "SRAI" : "ILLEGAL";
+        case 6: return "ORI";
+        case 7: return "ANDI";
+        default: return "ILLEGAL";
+        }
+    case 0x33:
+        switch (f3) {
+        case 0: return f7 == 0 ? "ADD" : f7 == 0x20 ? "SUB" : "ILLEGAL";
+        case 1: return f7 == 0 ? "SLL" : "ILLEGAL";
+        case 2: return f7 == 0 ? "SLT" : "ILLEGAL";
+        case 3: return f7 == 0 ? "SLTU" : "ILLEGAL";
+        case 4: return f7 == 0 ? "XOR" : "ILLEGAL";
+        case 5: return f7 == 0 ? "SRL" : f7 == 0x20 ? "SRA" : "ILLEGAL";
+        case 6: return f7 == 0 ? "OR" : "ILLEGAL";
+        case 7: return f7 == 0 ? "AND" : "ILLEGAL";
+        default: return "ILLEGAL";
+        }
+    case 0x0f: return f3 == 0 ? "FENCE" : f3 == 1 ? "FENCE.I" : "ILLEGAL";
+    case 0x73: return insn == 0x00000073u ? "ECALL" : insn == 0x00100073u ? "EBREAK" : "SYSTEM";
+    default: return "UNKNOWN";
+    }
+}
+} // namespace
+
 RiscvCpu::RiscvCpu(sc_core::sc_module_name name, std::uint32_t entry)
     : sc_core::sc_module(name), bus("bus"), clk("clk"), pc_(entry) {
     SC_THREAD(run);
@@ -199,7 +266,8 @@ void RiscvCpu::run() {
         ++instruction_count_;
         if (trace_level_ >= 1) {
             std::cout << "TRACE PC 0x" << std::hex << std::setw(8) << std::setfill('0')
-                      << trace_pc << " insn=0x" << std::setw(8) << insn << std::dec << '\n';
+                      << trace_pc << " insn=0x" << std::setw(8) << insn
+                      << " op=" << trace_mnemonic(insn) << std::dec << '\n';
         }
         execute(insn);
         if (trace_level_ >= 2) {
