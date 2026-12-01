@@ -8,6 +8,8 @@
 #include <tlm>
 #include <tlm_utils/simple_initiator_socket.h>
 
+constexpr std::uint32_t RISCV_NOP_INSN = 0x00000013u;
+
 class RiscvCpu : public sc_core::sc_module {
 public:
     tlm_utils::simple_initiator_socket<RiscvCpu> bus;
@@ -62,24 +64,24 @@ private:
     struct IfId {
         bool valid = false;
         std::uint32_t pc = 0;
-        std::uint32_t insn = 0;
+        std::uint32_t insn = RISCV_NOP_INSN;
     };
     struct IdEx {
         bool valid = false, load = false, write = false, store = false;
         bool branch = false, jump = false, system = false;
-        std::uint32_t pc = 0, insn = 0, rs1_value = 0, rs2_value = 0;
+        std::uint32_t pc = 0, insn = RISCV_NOP_INSN, rs1_value = 0, rs2_value = 0;
         std::uint32_t predicted_next = 0;
         unsigned rs1 = 0, rs2 = 0, rd = 0;
     };
     struct ExMem {
         bool valid = false, load = false, write = false, store = false, system = false;
-        std::uint32_t pc = 0, insn = 0, rd_value = 0, address = 0, store_value = 0;
+        std::uint32_t pc = 0, insn = RISCV_NOP_INSN, rd_value = 0, address = 0, store_value = 0;
         unsigned rd = 0;
         std::string mnemonic;
     };
     struct MemWb {
         bool valid = false, write = false;
-        std::uint32_t pc = 0, insn = 0;
+        std::uint32_t pc = 0, insn = RISCV_NOP_INSN;
         std::uint32_t rd_value = 0;
         unsigned rd = 0;
     };

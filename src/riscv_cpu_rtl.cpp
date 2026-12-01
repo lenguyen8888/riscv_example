@@ -97,6 +97,10 @@ std::string trace_assembly(std::uint32_t insn) {
 RiscvCpuRtl::RiscvCpuRtl(sc_core::sc_module_name name, std::uint32_t entry)
     : sc_core::sc_module(name), bus("bus"), clk("clk"), pc_(entry) {
     bht_.fill(1);
+    if_id_.insn = RISCV_NOP_INSN;
+    id_ex_.insn = RISCV_NOP_INSN;
+    ex_mem_.insn = RISCV_NOP_INSN;
+    mem_wb_.insn = RISCV_NOP_INSN;
     SC_THREAD(run);
     sensitive << clk.pos();
 }
@@ -199,6 +203,7 @@ void RiscvCpuRtl::run() {
         }
 
         MemWb wb_out;
+        wb_out.insn = RISCV_NOP_INSN;
         wb_out.valid = mem_out.valid;
         wb_out.write = mem_out.write;
         wb_out.rd = mem_out.rd;
@@ -208,6 +213,7 @@ void RiscvCpuRtl::run() {
 
         // EX
         ExMem ex_out;
+        ex_out.insn = RISCV_NOP_INSN;
         ex_out.valid = id_ex_.valid;
         bool flush = false;
         if (id_ex_.valid) {
@@ -343,29 +349,40 @@ void RiscvCpuRtl::run() {
             }
             if (id_ex_.system) {
                 pc_ = id_ex_.pc + 4;
-                if_id_.valid = false;
-                id_ex_.valid = false;
-                ex_mem_.valid = false;
+                if_id_ = IfId{};
+                id_ex_ = IdEx{};
+                ex_mem_ = ExMem{};
+                if_id_.insn = RISCV_NOP_INSN;
+                id_ex_.insn = RISCV_NOP_INSN;
+                ex_mem_.insn = RISCV_NOP_INSN;
             }
             if (flush) {
                 pc_ = actual_next;
-                if_id_.valid = false;
-                id_ex_.valid = false;
-                ex_mem_.valid = false;
+                if_id_ = IfId{};
+                id_ex_ = IdEx{};
+                ex_mem_ = ExMem{};
+                if_id_.insn = RISCV_NOP_INSN;
+                id_ex_.insn = RISCV_NOP_INSN;
+                ex_mem_.insn = RISCV_NOP_INSN;
                 ex_out.valid = false;
+                ex_out.insn = RISCV_NOP_INSN;
             }
         }
 
         // ID and load-use stall
         IfId if_out = if_id_;
         IdEx id_out;
+        id_out.insn = RISCV_NOP_INSN;
         const bool load_hazard = id_ex_.valid && id_ex_.load && if_id_.valid &&
             (riscv::reg(if_id_.insn, 15) == id_ex_.rd || riscv::reg(if_id_.insn, 20) == id_ex_.rd);
         if (flush) {
-            id_out.valid = false;
-            if_out.valid = false;
+            id_out = IdEx{};
+            if_out = IfId{};
+            id_out.insn = RISCV_NOP_INSN;
+            if_out.insn = RISCV_NOP_INSN;
         } else if (load_hazard) {
-            id_out.valid = false;
+            id_out = IdEx{};
+            id_out.insn = RISCV_NOP_INSN;
         } else if (if_id_.valid) {
             const auto insn = if_id_.insn;
             const auto op = insn & 0x7fu;
@@ -409,6 +426,7 @@ void RiscvCpuRtl::run() {
 
         // IF
         IfId if_new;
+        if_new.insn = RISCV_NOP_INSN;
         if (!flush && !load_hazard && !halted_) {
             if (pc_ & 3u) {
                 illegal(0, pc_, "misaligned instruction address");
