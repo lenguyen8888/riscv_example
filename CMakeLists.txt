@@ -4,6 +4,11 @@ project(riscv_tlm_example LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+if(NOT DEFINED SYSTEMC_ROOT)
+  set(SYSTEMC_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../systemc-3.0.3" CACHE PATH
+    "Root of the sibling SystemC 3.0.3 installation")
+endif()
+
 find_package(SystemCLanguage CONFIG REQUIRED
   HINTS "${SYSTEMC_ROOT}" "$ENV{SYSTEMC_ROOT}"
 )

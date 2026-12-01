@@ -53,7 +53,7 @@ SystemC 2.3.3+ must be downloaded and unpacked on the same directory level as th
 
 ```text
 source/
-|-- systemc-2.3.4/
+|-- systemc-3.0.3/
 `-- riscv_example/
 ```
 
@@ -62,15 +62,18 @@ Download the SystemC source tarball from Accellera, extract it beside
 directory:
 
 ```powershell
-cmake -S . -B build -DSYSTEMC_ROOT=..\systemc-2.3.4
+cmake -S . -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
+The default `SYSTEMC_ROOT` is `..\systemc-3.0.3`, relative to `riscv_example`.
+To use another installation, pass `-DSYSTEMC_ROOT=C:\path\to\systemc`.
+
 If SystemC is not discoverable, use:
 
 ```powershell
-cmake -S . -B build -DCMAKE_PREFIX_PATH=..\systemc-2.3.4
+cmake -S . -B build -DCMAKE_PREFIX_PATH=..\systemc-3.0.3
 ```
 
 ## Assemble and run
