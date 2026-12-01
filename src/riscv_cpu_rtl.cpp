@@ -347,29 +347,29 @@ void RiscvCpuRtl::run() {
         regs_[0] = 0;
 
         if (trace_level_ >= 3) {
-            std::cout << "TRACE3 CYCLE " << std::dec << trace_cycle_;
-            std::cout << " IF " << (if_new.valid ? "V" : "-")
+            std::cout << "TRACE3 CYCLE " << std::dec << trace_cycle_ << '\n';
+            std::cout << "  IF " << (if_new.valid ? "V" : "-")
                       << " pc=0x" << std::hex << std::setw(8) << std::setfill('0') << if_new.pc
-                      << " insn=0x" << std::setw(8) << if_new.insn;
-            std::cout << " ID " << (id_out.valid ? "V" : "-")
+                      << " insn=0x" << std::setw(8) << if_new.insn << '\n';
+            std::cout << "    ID " << (id_out.valid ? "V" : "-")
                       << " pc=0x" << std::setw(8) << id_out.pc
-                      << " insn=0x" << std::setw(8) << id_out.insn;
-            std::cout << " EX " << (ex_out.valid ? "V" : "-")
+                      << " insn=0x" << std::setw(8) << id_out.insn << '\n';
+            std::cout << "      EX " << (ex_out.valid ? "V" : "-")
                       << " pc=0x" << std::setw(8) << ex_out.pc
                       << " insn=0x" << std::setw(8) << ex_out.insn
                       << " rd=" << std::dec << ex_out.rd
-                      << " value=0x" << std::hex << std::setw(8) << ex_out.rd_value;
-            std::cout << " MEM " << (mem_out.valid ? "V" : "-")
+                      << " value=0x" << std::hex << std::setw(8) << ex_out.rd_value << '\n';
+            std::cout << "        MEM " << (mem_out.valid ? "V" : "-")
                       << " pc=0x" << std::setw(8) << mem_out.pc
-                      << " insn=0x" << std::setw(8) << mem_out.insn;
-            std::cout << " WB " << (wb_out.valid ? "V" : "-")
+                      << " insn=0x" << std::setw(8) << mem_out.insn << '\n';
+            std::cout << "          WB " << (wb_out.valid ? "V" : "-")
                       << " pc=0x" << std::setw(8) << wb_out.pc
                       << " insn=0x" << std::setw(8) << wb_out.insn
                       << " rd=" << std::dec << wb_out.rd
                       << " value=0x" << std::hex << std::setw(8) << wb_out.rd_value << '\n';
-            if (load_hazard) std::cout << "TRACE3 CYCLE " << std::dec << trace_cycle_ << " STALL load-use\n";
-            if (flush) std::cout << "TRACE3 CYCLE " << std::dec << trace_cycle_ << " FLUSH redirect=0x"
-                                  << std::hex << std::setw(8) << pc_ << '\n';
+            if (load_hazard) std::cout << "  STALL load-use\n";
+            if (flush) std::cout << "  FLUSH redirect=0x"
+                                 << std::hex << std::setw(8) << pc_ << '\n';
         }
     }
     sc_core::sc_stop();

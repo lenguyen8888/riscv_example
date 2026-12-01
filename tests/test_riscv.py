@@ -172,7 +172,7 @@ class RiscvTests(unittest.TestCase):
                                           text=True, capture_output=True)
                 self.assertEqual(pipeline.returncode, 0, pipeline.stdout + pipeline.stderr)
                 self.assertIn("TRACE3 CYCLE", pipeline.stdout)
-                for stage in (" IF ", " ID ", " EX ", " MEM ", " WB "):
+                for stage in ("  IF ", "    ID ", "      EX ", "        MEM ", "          WB "):
                     self.assertIn(stage, pipeline.stdout)
                 tlm_trace3 = subprocess.run([executable, str(image), "--flavor", "tlm",
                                               "--trace", "3"], text=True, capture_output=True)

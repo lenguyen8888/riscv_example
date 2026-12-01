@@ -47,7 +47,8 @@ Use `--trace 0|1|2|3` to control simulator output:
 - Level `1` prints each traced PC and fetched instruction.
 - Level `2` additionally prints register updates in the write-back stage as `xNN=0x...`.
 - Level `3` adds a five-stage RTL pipeline view for every cycle: `IF`, `ID`, `EX`,
-  `MEM`, and `WB`, plus `STALL load-use` and `FLUSH redirect=0x...` events.
+  `MEM`, and `WB`, with each downstream stage slightly indented to show pipeline
+  flow, plus `STALL load-use` and `FLUSH redirect=0x...` events.
 
 ## Build
 
