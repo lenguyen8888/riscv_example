@@ -2,6 +2,8 @@
 #include "riscv_defs.hpp"
 
 #include <cstring>
+#include <iomanip>
+#include <iostream>
 #include <sstream>
 
 using namespace riscv;
@@ -189,10 +191,25 @@ void RiscvCpu::run() {
             stop_reason_ = "instruction limit reached";
             break;
         }
+        const auto trace_pc = pc_;
+        std::array<std::uint32_t, 32> before{};
+        if (trace_level_ >= 2) before = regs_;
         const auto insn = fetch();
         if (halted_) break;
         ++instruction_count_;
+        if (trace_level_ >= 1) {
+            std::cout << "TRACE PC 0x" << std::hex << std::setw(8) << std::setfill('0')
+                      << trace_pc << " insn=0x" << std::setw(8) << insn << std::dec << '\n';
+        }
         execute(insn);
+        if (trace_level_ >= 2) {
+            for (unsigned index = 1; index < 32; ++index) {
+                if (regs_[index] != before[index]) {
+                    std::cout << "TRACE WB x" << std::dec << index << "=0x"
+                              << std::hex << std::setw(8) << std::setfill('0') << regs_[index] << std::dec << '\n';
+                }
+            }
+        }
     }
     sc_core::sc_stop();
 }

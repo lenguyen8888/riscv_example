@@ -33,6 +33,19 @@ It also uses TLM-2.0 blocking transactions for instruction fetches and data acce
 so the pipeline and memory remain one runtime-selectable SystemC model rather than
 separate external simulators.
 
+## Execution tracing
+
+Use `--trace 0|1|2` to control simulator output:
+
+```powershell
+.\build\riscv_tlm.exe sum.hex --flavor rtl --trace 1
+.\build\riscv_tlm.exe sum.hex --flavor rtl --trace 2
+```
+
+- Level `0` disables tracing (default).
+- Level `1` prints each traced PC and fetched instruction.
+- Level `2` additionally prints register updates in the write-back stage as `xNN=0x...`.
+
 ## Build
 
 SystemC 2.3.3+ must be downloaded and unpacked on the same directory level as the

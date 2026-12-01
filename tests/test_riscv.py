@@ -165,6 +165,14 @@ class RiscvTests(unittest.TestCase):
                                               "--expect-x10", str(expected), "--coverage"],
                                              text=True, capture_output=True)
                         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                    if source == "fibonacci.hex":
+                        for flavor in ("tlm", "rtl"):
+                            trace = subprocess.run([executable, str(image), "--flavor", flavor,
+                                                    "--trace", "2", "--expect-x10", str(expected)],
+                                                   text=True, capture_output=True)
+                            self.assertEqual(trace.returncode, 0, trace.stdout + trace.stderr)
+                            self.assertIn("TRACE PC 0x00000000", trace.stdout)
+                            self.assertIn("TRACE WB ", trace.stdout)
                 continue
             for flavor in ("tlm", "rtl"):
                 run = subprocess.run([executable, str(image), "--flavor", flavor,

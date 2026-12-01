@@ -19,7 +19,7 @@ bool has_argument(int argc, char** argv, const std::string& name) {
 
 int sc_main(int argc, char** argv) {
     if (argc < 2 || has_argument(argc, argv, "--help")) {
-        std::cerr << "usage: riscv_tlm <program.hex> [--flavor tlm|rtl] [--max-cycles N] [--expect-x10 VALUE] [--coverage]\n";
+        std::cerr << "usage: riscv_tlm <program.hex> [--flavor tlm|rtl] [--trace 0|1|2] [--max-cycles N] [--expect-x10 VALUE] [--coverage]\n";
         return 2;
     }
     sc_core::sc_clock clock("clock", 10, sc_core::SC_NS);
@@ -29,6 +29,11 @@ int sc_main(int argc, char** argv) {
     catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 2; }
 
     const auto flavor = argument(argc, argv, "--flavor", "tlm");
+    const auto trace_text = argument(argc, argv, "--trace", "0");
+    unsigned trace_level = 0;
+    try { trace_level = std::stoul(trace_text); }
+    catch (...) { std::cerr << "invalid --trace level: " << trace_text << " (expected 0, 1, or 2)\n"; return 2; }
+    if (trace_level > 2) { std::cerr << "invalid --trace level: " << trace_text << " (expected 0, 1, or 2)\n"; return 2; }
     bool failed = false;
     std::string stop_reason;
     std::uint32_t final_pc = 0;
@@ -41,6 +46,7 @@ int sc_main(int argc, char** argv) {
         cpu.clk(clock);
         cpu.bus.bind(memory.target);
         cpu.set_max_instructions(max_cycles);
+        cpu.set_trace(trace_level);
         sc_core::sc_start();
         failed = cpu.failed(); stop_reason = cpu.stop_reason(); final_pc = cpu.pc();
         instructions = cpu.instructions(); x10 = cpu.reg(10); coverage = cpu.coverage();
@@ -51,6 +57,7 @@ int sc_main(int argc, char** argv) {
         cpu.clk(clock);
         cpu.bus.bind(memory.target);
         cpu.set_max_instructions(max_cycles);
+        cpu.set_trace(trace_level);
         sc_core::sc_start();
         failed = cpu.failed(); stop_reason = cpu.stop_reason(); final_pc = cpu.pc();
         instructions = cpu.instructions(); x10 = cpu.reg(10); coverage = cpu.coverage();

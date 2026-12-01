@@ -15,6 +15,7 @@ public:
     SC_HAS_PROCESS(RiscvCpu);
     RiscvCpu(sc_core::sc_module_name name, std::uint32_t entry = 0);
     void set_max_instructions(std::uint64_t value) { max_instructions_ = value; }
+    void set_trace(unsigned level) { trace_level_ = level; }
     bool halted() const { return halted_; }
     bool failed() const { return failed_; }
     std::uint32_t pc() const { return pc_; }
@@ -39,6 +40,7 @@ private:
     bool failed_ = false;
     std::string stop_reason_;
     std::set<std::string> coverage_;
+    unsigned trace_level_ = 0;
 };
 
 class RiscvCpuRtl : public sc_core::sc_module {
@@ -48,6 +50,7 @@ public:
     SC_HAS_PROCESS(RiscvCpuRtl);
     RiscvCpuRtl(sc_core::sc_module_name name, std::uint32_t entry = 0);
     void set_max_instructions(std::uint64_t value) { max_instructions_ = value; }
+    void set_trace(unsigned level) { trace_level_ = level; }
     bool halted() const { return halted_; }
     bool failed() const { return failed_; }
     std::uint32_t pc() const { return pc_; }
@@ -97,4 +100,5 @@ private:
     bool failed_ = false;
     std::string stop_reason_;
     std::set<std::string> coverage_;
+    unsigned trace_level_ = 0;
 };

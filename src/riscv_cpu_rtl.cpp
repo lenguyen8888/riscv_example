@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <cstring>
+#include <iomanip>
+#include <iostream>
 #include <sstream>
 
 using namespace riscv;
@@ -72,6 +74,10 @@ void RiscvCpuRtl::run() {
         if (mem_wb_.valid && mem_wb_.write && mem_wb_.rd != 0) {
             regs_[mem_wb_.rd] = mem_wb_.rd_value;
             regs_[0] = 0;
+            if (trace_level_ >= 2) {
+                std::cout << "TRACE WB x" << std::dec << mem_wb_.rd << "=0x"
+                          << std::hex << std::setw(8) << std::setfill('0') << mem_wb_.rd_value << std::dec << '\n';
+            }
         }
         // MEM
         ExMem mem_out = ex_mem_;
@@ -322,6 +328,10 @@ void RiscvCpuRtl::run() {
                 if_new.valid = true;
                 if_new.pc = pc_;
                 if_new.insn = access(pc_, 4, 0, false);
+                if (trace_level_ >= 1) {
+                    std::cout << "TRACE PC 0x" << std::hex << std::setw(8) << std::setfill('0')
+                              << pc_ << " insn=0x" << std::setw(8) << if_new.insn << std::dec << '\n';
+                }
                 pc_ += 4;
             }
         }
