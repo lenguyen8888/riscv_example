@@ -48,6 +48,27 @@ Use `--trace 0|1|2` to control simulator output:
 
 ## Build
 
+On Windows, install CMake and LLVM before building:
+
+```powershell
+winget install --id Kitware.CMake --exact
+winget install --id LLVM.LLVM --exact
+```
+
+If CMake or CTest is not found after installation, run:
+
+```powershell
+. .\tools\setup_windows.ps1
+```
+
+Then open a new PowerShell/VS Code terminal and use:
+
+```powershell
+cmake -S . -B build
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
 SystemC 2.3.3+ must be downloaded and unpacked on the same directory level as the
 `riscv_example` directory. For example:
 
