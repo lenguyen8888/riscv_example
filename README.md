@@ -69,6 +69,29 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
+### Build and run script
+
+Use the PowerShell runner to configure, build, run CTest, assemble the assembly
+samples, and run both the sum and opcode programs:
+
+```powershell
+.\scripts\powershell\build_and_run.ps1
+.\scripts\powershell\build_and_run.ps1 -Flavor rtl
+.\scripts\powershell\build_and_run.ps1 -Flavor rtl -Trace 2
+```
+
+`-Flavor` accepts `tlm` or `rtl` (default: `tlm`). `-Trace` accepts `0`, `1`, or
+`2` (default: `0`). `-Configuration` accepts `Release` or `Debug` (default:
+`Release`).
+
+The equivalent Bash runner supports the same workflow:
+
+```bash
+./scripts/bash/build_and_run.sh
+./scripts/bash/build_and_run.sh --flavor rtl
+./scripts/bash/build_and_run.sh --flavor rtl --trace 2
+```
+
 SystemC 2.3.3+ must be downloaded and unpacked on the same directory level as the
 `riscv_example` directory. For example:
 
